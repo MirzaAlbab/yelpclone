@@ -49,4 +49,4 @@ The source connects to mongodb://127.0.0.1:27017/yelp_clone and listens on port 
 
 ## License
 
-No root `LICENSE` file was present in the reviewed repository. Consult the repository owner about reuse; dependencies and third-party assets retain their own terms.
+Original project code is available under the [MIT License](LICENSE). Third-party libraries, templates, datasets, and assets retain their own terms and attribution.
