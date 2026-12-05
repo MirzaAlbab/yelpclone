@@ -2,6 +2,7 @@ const express = require("express");
 const path = require("path");
 const mongoose = require("mongoose");
 const app = express();
+const { timingSafeEqual } = require("node:crypto");
 var methodOverride = require("method-override");
 
 app.set("view engine", "ejs");
@@ -10,7 +11,7 @@ app.set("views", path.join(__dirname, "views"));
 app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride("_method"));
 // connect mongo
-mongoose
+if (require.main === module) mongoose
   .connect("mongodb://127.0.0.1:27017/yelp_clone")
   .then((result) => {
     console.log("Connected to MongoDB");
@@ -21,6 +22,21 @@ mongoose
 
 // models
 const Place = require("./models/place");
+
+// This example has no user accounts: a deployment-wide write token gates every mutation.
+function requireWriteToken(req, res, next) {
+  const token = process.env.WRITE_TOKEN;
+  if (!token || token.length < 32) return res.sendStatus(503);
+  const supplied = req.get('authorization');
+  const expected = `Bearer ${token}`;
+  if (!supplied || Buffer.byteLength(supplied) !== Buffer.byteLength(expected) ||
+      !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) return res.sendStatus(403);
+  next();
+}
+app.use((req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return requireWriteToken(req, res, next);
+  next();
+});
 
 // routes
 app.get("/", (req, res) => {
@@ -57,17 +73,8 @@ app.delete("/place/:id", async (req, res) => {
   res.redirect("/places");
 });
 
-app.get("/seed/places", async (req, res) => {
-  const place = new Place({
-    name: "KFC",
-    description: "KFC is a fast food restaurant",
-    location: "Jakarta",
-    image: "images/place",
-  });
-  await place.save();
-  res.send(place);
-});
-
-app.listen(3000, () => {
-  console.log("Server is running on port 3000");
-});
+// Seeding belongs in a local, explicitly invoked script, never a public HTTP route.
+if (require.main === module) {
+  app.listen(process.env.PORT || 3000, () => console.log('Server is running'));
+}
+module.exports = { app };
