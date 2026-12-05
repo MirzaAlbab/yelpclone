@@ -25,8 +25,8 @@ cd yelpclone
 ```
 
 ```bash
-npm install
-npm install --no-save method-override
+npm ci
+export WRITE_TOKEN="$(openssl rand -hex 32)"
 node app.js
 ```
 
@@ -34,7 +34,7 @@ Open [http://localhost:3000](http://localhost:3000). Review `app.js` to change t
 
 ## Development and checks
 
-The `npm test` command is a placeholder. Exercise create, read, update, and delete flows against a disposable development database.
+Run `npm test` for HTTP mutation-guard checks. Exercise authorized create, update, and delete flows against a disposable development database.
 
 ## Project structure
 
@@ -45,7 +45,7 @@ The `npm test` command is a placeholder. Exercise create, read, update, and dele
 
 ## Project notes
 
-The source connects to mongodb://127.0.0.1:27017/yelp_clone and listens on port 3000. app.js requires method-override, which is absent from the reviewed package.json. Install that dependency locally before starting.
+The source connects to mongodb://127.0.0.1:27017/yelp_clone and listens on port 3000. Mutations require `Authorization: Bearer <WRITE_TOKEN>` with a private unpredictable token of at least 32 characters; missing configuration returns 503 and unauthorized writes return 403. The browser forms do not send this header, so CRUD through those forms is intentionally unavailable until user authentication and CSRF protection are implemented. Do not expose the token in client-side code. The public GET seeding endpoint was removed; seed data only through an explicit local script.
 
 ## License
 
